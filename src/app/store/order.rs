@@ -45,10 +45,15 @@ pub struct Order {
     pub items: Vec<OrderItem>,
 
     #[sqlx(skip)]
-    pub form_fields: Vec<FormField>,
+    pub form_submission_answers: Vec<OrderSubmissionAnswer>,
+}
 
-    #[sqlx(skip)]
-    pub form_submission_answers: Vec<FormSubmissionAnswer>,
+#[derive(FromRow, Serialize)]
+pub struct OrderSubmissionAnswer {
+    pub id: Id,
+    pub name: String,
+    pub label: String,
+    pub value: String,
 }
 
 #[derive(FromRow, Serialize)]
@@ -143,20 +148,11 @@ impl Orders {
 
         order.form_submission_answers = sqlx::query_as(
             r#"
-                SELECT * FROM form_submission_answers
-                WHERE submission_id = $1 and deleted_at is null
+                SELECT fa.id, fa.value, ff.name, ff.label
+                FROM form_submission_answers fa
+                JOIN form_fields ff on ff.id = fa.field_id
+                WHERE fa.submission_id = $1 and fa.deleted_at is null
             "#,
-        )
-        .bind(&order.form_submission_id)
-        .fetch_all(&self.pool)
-        .await?;
-
-        order.form_fields = sqlx::query_as(
-            r#"
-            SELECT f.* FROM form_fields f
-            JOIN form_submissions s ON s.form_id = f.form_id
-            WHERE s.id = $1 and f.deleted_at is null
-        "#,
         )
         .bind(&order.form_submission_id)
         .fetch_all(&self.pool)

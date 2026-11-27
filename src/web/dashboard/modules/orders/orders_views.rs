@@ -61,17 +61,15 @@ pub fn order_details(order: Order) -> Markup {
                 article #order_info {
                     (order_info(&order))
                 }
-                @if order.form_fields.len() > 0 {
+                @if order.form_submission_answers.len() > 0 {
                     article {
                         .body {
                             h3 { "Información Adicional" }
                             ul {
-                                @for field in order.form_fields {
+                                @for answer in order.form_submission_answers {
                                     li.item {
-                                        span { (field.label) }
-                                        @if let Some(answer) = order.form_submission_answers.iter().find(|a| a.field_id == field.id) {
-                                            span { (answer.value) }
-                                        }
+                                        span { (answer.label) }
+                                        span { (answer.value) }
                                     }
                                 }
                             }
