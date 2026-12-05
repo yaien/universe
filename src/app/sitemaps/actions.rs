@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use actix_session::Session;
 use actix_web::HttpResponse;
-use anyhow::Context;
 use chrono::Utc;
 use maud::html;
 use minijinja::{Environment, context};

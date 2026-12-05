@@ -15,6 +15,7 @@ use sqlx::migrate;
 
 use infra::Monolith;
 
+use crate::app::auth::Scope;
 use crate::app::storage::processor::FileProcessor;
 
 #[tokio::main]
@@ -42,11 +43,12 @@ async fn main() -> Result<()> {
                 .context("failed creating organization")?;
 
             let exp = Utc::now() + Duration::hours(3);
+            let scope = Scope::Admin;
 
             service
                 .auth
                 .invitations
-                .create(&org_id, email, &exp)
+                .create(&org_id, email, &exp, &scope)
                 .await
                 .context("failed inviting user")?;
 
@@ -61,11 +63,12 @@ async fn main() -> Result<()> {
                 .context("organzation not found")?;
 
             let exp = Utc::now() + Duration::hours(3);
+            let scope = Scope::Admin;
 
             service
                 .auth
                 .invitations
-                .create(&org.id, email, &exp)
+                .create(&org.id, email, &exp, &scope)
                 .await
                 .context("failed inviting user")?;
 

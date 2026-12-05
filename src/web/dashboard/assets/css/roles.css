@@ -7,4 +7,20 @@
     .capitalize {
         text-transform: capitalize;
     }
+
+    p.success {
+        text-align: center;
+    }
+
+    .invitation {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        border: var(--border);
+        border-radius: var(--border-radius);
+        width: fit-content;
+        margin: auto;
+        padding: 0rem 1rem;
+    }
 }
