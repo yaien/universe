@@ -1,20 +1,25 @@
 use maud::{Markup, html};
 
+use crate::app::auth::User;
 use crate::app::store::{Order, OrderStatus};
+use crate::web::dashboard::modules::base::modal;
 
 pub fn order_list(orders: &[Order]) -> Markup {
     html!(
         .container data-scope="orders" x-data="utils" {
             article {
                 .body {
-                    fieldset {
-                        input type="search"
-                            placeholder="Buscar..."
-                            name="search"
-                            hx-get="/dashboard/orders"
-                            hx-trigger="input changed delay:500ms"
-                            hx-target="#results"
-                            {}
+                    .toolbar {
+                        fieldset {
+                            input type="search"
+                                placeholder="Buscar..."
+                                name="search"
+                                // hx-get="/dashboard/orders"
+                                //hx-trigger="input changed delay:500ms"
+                                // hx-target="#results"
+                                {}
+                        }
+                        button hx-get="/dashboard/orders?fragment=create" hx-target="closest .container" hx-swap="append"  { "Agregar" }
                     }
 
                     table {
@@ -66,7 +71,7 @@ pub fn order_details(order: Order) -> Markup {
                         .body {
                             h3 { "Información Adicional" }
                             ul {
-                                @for answer in order.form_submission_answers {
+                                @for answer in &order.form_submission_answers {
                                     li.item {
                                         span { (answer.label) }
                                         span { (answer.value) }
@@ -81,45 +86,7 @@ pub fn order_details(order: Order) -> Markup {
                 article {
                     .body {
                         h3 { "Items" }
-                        ul.list {
-                            @for item in order.items {
-                                li.item {
-                                    @if let Some(first_presentation_content_file_id) = item.first_presentation_content_file_id {
-                                        img src=(format!("/assets/dynamic/files/{}", first_presentation_content_file_id)) alt="" {}
-                                    } @else {
-                                        .thumbnail {
-                                            i.fa-solid.fa-image {}
-                                        }
-                                    }
-                                    ul.list.compact.no-border.text {
-                                        li.item {
-                                            span { "Producto" }
-                                            span {(item.product_name) }
-                                        }
-                                        li.item {
-                                            span { "Presentación" }
-                                            span {(item.presentation_name) }
-                                        }
-                                        li.item {
-                                            span { "Precio Individual" }
-                                            span {(item.price_per_unit) }
-                                        }
-                                        li.item {
-                                            span { "Cantidad" }
-                                            span {(item.quantity) }
-                                        }
-                                        li.item {
-                                            span { "Precio Total" }
-                                            span {(item.total_price) }
-                                        }
-                                    }
-                                }
-                            }
-                            li.item {
-                                strong { "Total" }
-                                strong { (order.amount)}
-                            }
-                        }
+                        (order_item_list(&order))
                     }
                 }
             }
@@ -169,4 +136,110 @@ pub fn order_info(order: &Order) -> Markup {
             }
         }
     }
+}
+
+pub fn order_item_list(order: &Order) -> Markup {
+    html!(
+        ul.list {
+            @for item in &order.items {
+                li.item {
+                    @if let Some(first_presentation_content_file_id) = item.first_presentation_content_file_id {
+                        img src=(format!("/assets/dynamic/files/{}", first_presentation_content_file_id)) alt="" {}
+                    } @else {
+                        .thumbnail {
+                            i.fa-solid.fa-image {}
+                        }
+                    }
+                    ul.list.compact.no-border.text {
+                        li.item {
+                            span { "Producto" }
+                            span {(item.product_name) }
+                        }
+                        li.item {
+                            span { "Presentación" }
+                            span {(item.presentation_name) }
+                        }
+                        li.item {
+                            span { "Precio Individual" }
+                            span {(item.price_per_unit) }
+                        }
+                        li.item {
+                            span { "Cantidad" }
+                            span {(item.quantity) }
+                        }
+                        li.item {
+                            span { "Precio Total" }
+                            span {(item.total_price) }
+                        }
+                        li.item {
+                            strong { "Total" }
+                            strong { (order.amount)}
+                        }
+                    }
+                }
+            }
+        }
+    )
+}
+
+pub fn create_order(users_limit: &u32) -> Markup {
+    modal(
+        "Crear Orden",
+        html!(
+            #create {
+               (user_search(users_limit))
+            }
+        ),
+    )
+}
+
+pub fn create_user() -> Markup {
+    html!(
+        form hx-post="/dashboard/orders/users" hx-target="#create" {
+            fieldset {
+                legend { "Nombre" }
+                input type="text" name="name" placeholder="Nombre" required {}
+            }
+            fieldset {
+                legend { "Correo" }
+                input type="email" name="email" placeholder="Correo" required {}
+            }
+            .actions {
+                button type="button" hx-get="/dashboard/orders?fragment=search" hx-target="#create" { "Volver" }
+                button type="submit" { "Crear" }
+            }
+        }
+    )
+}
+
+pub fn user_search(users_limit: &u32) -> Markup {
+    html!(
+        .toolbar {
+            fieldset {
+                input
+                    type="search"
+                    name="search"
+                    placeholder="Buscar usuario..."
+                    hx-get=(format!("/dashboard/orders?fragment=users&limit={users_limit}"))
+                    hx-trigger="input changed delay:500ms"
+                    hx-target="#users" {}
+            }
+            button hx-get="/dashboard/orders?fragment=create_user" hx-target="#create" { "Agregar" }
+        }
+        ul.list #users hx-trigger="load" hx-get="/dashboard/orders?fragment=users"{
+
+        }
+    )
+}
+
+pub fn user_list(users: &[User]) -> Markup {
+    html!(
+        @for user in users {
+            li.item.detail {
+                span { (user.name) }
+                span.right { (user.email) }
+            }
+        }
+
+    )
 }

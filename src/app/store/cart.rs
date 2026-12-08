@@ -65,25 +65,31 @@ impl Carts {
             return Ok(None);
         };
 
+        self.preload(&mut cart).await?;
+
+        Ok(Some(cart))
+    }
+
+    async fn preload(&self, cart: &mut Cart) -> AppResult<()> {
         cart.items = sqlx::query_as::<_, CartItem>(
             r#"
-                select
-                    ci.id,
-                    ci.quantity,
-                    ci.product_id,
-                    prod.name as product_name,
-                    ci.presentation_id,
-                    pre.name as presentation_name,
-                    pre.price as presentation_price,
-                    pre.quantity as presentation_quantity,
-                    con.file_id as first_content_file_id
-                from cart_items ci
-                join products prod on ci.product_id = prod.id
-                join presentations pre on ci.presentation_id = pre.id
-                join contents con on con.presentation_id = ci.presentation_id
-                where cart_id = $1 and con.number = 0"#,
+            select
+                ci.id,
+                ci.quantity,
+                ci.product_id,
+                prod.name as product_name,
+                ci.presentation_id,
+                pre.name as presentation_name,
+                pre.price as presentation_price,
+                pre.quantity as presentation_quantity,
+                con.file_id as first_content_file_id
+            from cart_items ci
+            join products prod on ci.product_id = prod.id
+            join presentations pre on ci.presentation_id = pre.id
+            join contents con on con.presentation_id = ci.presentation_id
+            where cart_id = $1 and con.number = 0"#,
         )
-        .bind(cart_id)
+        .bind(&cart.id)
         .fetch_all(&self.db)
         .await?;
 
@@ -92,7 +98,7 @@ impl Carts {
             cart.total_price += item.total_price;
         }
 
-        Ok(Some(cart))
+        Ok(())
     }
 
     pub async fn add_item(&self, item: NewCartItem<'_>) -> AppResult<Id> {
