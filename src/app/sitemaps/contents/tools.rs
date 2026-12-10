@@ -148,7 +148,6 @@ pub async fn add_product_to_cart(ctx: ToolContext<'_>) -> AppResult<Value> {
         .store
         .carts
         .add_item(NewCartItem {
-            organization_id: &ctx.org.id,
             cart_id: &cart.id,
             product_id: &product_id,
             presentation_id: &presentation_id,
@@ -207,7 +206,11 @@ pub async fn delete_product_from_cart(ctx: ToolContext<'_>) -> AppResult<Value> 
         .flatten()
         .ok_or("falta el identificador del item")?;
 
-    ctx.app.store.carts.delete_item(cart_item_id).await?;
+    ctx.app
+        .store
+        .carts
+        .delete_item(&cart.id, &cart_item_id)
+        .await?;
 
     Ok(context! {})
 }

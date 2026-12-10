@@ -1,11 +1,11 @@
-use actix_web::web::{Data, Path, Query, ReqData};
-use actix_web::{HttpRequest, get, post};
+use actix_web::web::{Data, Form, Path, Query, ReqData};
+use actix_web::{HttpRequest, HttpResponse, get, post};
 use maud::Markup;
 use serde::Deserialize;
 
 use super::orders_views as views;
-use crate::app::App;
 use crate::app::auth::{Organization, Role};
+use crate::app::{App, AppError};
 use crate::infra::Id;
 use crate::web::dashboard::modules::base::{Content, page};
 use crate::web::errors::WebResult;
@@ -16,6 +16,7 @@ pub struct OrdersQuery {
     search: Option<String>,
     limit: Option<u32>,
     offset: Option<u32>,
+    user_id: Option<Id>,
 }
 
 #[get("/orders")]
@@ -30,6 +31,14 @@ pub async fn order_list(
         Some("create") => Ok(views::create_order(&10)),
         Some("search") => Ok(views::user_search(&10)),
         Some("create_user") => Ok(views::create_user()),
+        Some("confirm_order") => {
+            let Some(user_id) = query.user_id else {
+                return Err(AppError::from("user_id is required"))?;
+            };
+
+            let user = app.auth.users.get_one_associated(&org.id, &user_id).await?;
+            Ok(views::confirm_order(&user))
+        }
         Some("users") => {
             let users = app
                 .auth
@@ -50,6 +59,49 @@ pub async fn order_list(
             }))
         }
     }
+}
+
+#[derive(Deserialize)]
+pub struct CreateUserForOrderForm {
+    pub name: String,
+    pub email: String,
+}
+
+#[post("/orders/users")]
+pub async fn create_user_for_order(
+    app: Data<App>,
+    org: ReqData<Organization>,
+    form: Form<CreateUserForOrderForm>,
+) -> WebResult<Markup> {
+    let user = app
+        .auth
+        .users
+        .sync_and_associate_with_organization(&org.id, &form.name, &form.email)
+        .await?;
+
+    Ok(views::confirm_order(&user))
+}
+
+#[derive(Deserialize)]
+pub struct CreateDraftOrderForm {
+    pub user_id: Id,
+}
+
+#[post("/orders")]
+pub async fn create_draft_order(
+    app: Data<App>,
+    org: ReqData<Organization>,
+    form: Form<CreateDraftOrderForm>,
+) -> WebResult<HttpResponse> {
+    let order_id = app
+        .store
+        .orders
+        .create_in_draft_status(&org.id, &form.user_id)
+        .await?;
+
+    Ok(HttpResponse::Ok()
+        .insert_header(("HX-Location", format!("/dashboard/orders/{order_id}")))
+        .finish())
 }
 
 #[get("/orders/{order_id}")]

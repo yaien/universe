@@ -43,6 +43,83 @@ pub fn order_list(orders: &[Order]) -> Markup {
     )
 }
 
+pub fn create_order(users_limit: &u32) -> Markup {
+    modal(
+        "Crear Orden",
+        html!(
+            #create {
+               (user_search(users_limit))
+            }
+        ),
+    )
+}
+
+pub fn create_user() -> Markup {
+    html!(
+        form hx-post="/dashboard/orders/users" hx-target="#create" {
+            fieldset {
+                legend { "Nombre" }
+                input type="text" name="name" placeholder="Nombre" required {}
+            }
+            fieldset {
+                legend { "Correo" }
+                input type="email" name="email" placeholder="Correo" required {}
+            }
+            .actions {
+                button type="button" hx-get="/dashboard/orders?fragment=search" hx-target="#create" { "Volver" }
+                button type="submit" { "Crear" }
+            }
+        }
+    )
+}
+
+pub fn user_search(users_limit: &u32) -> Markup {
+    html!(
+        .toolbar {
+            fieldset {
+                input
+                    type="search"
+                    name="search"
+                    placeholder="Buscar usuario..."
+                    hx-get=(format!("/dashboard/orders?fragment=users&limit={users_limit}"))
+                    hx-trigger="input changed delay:500ms"
+                    hx-target="#users" {}
+            }
+            button hx-get="/dashboard/orders?fragment=create_user" hx-target="#create" { "Agregar" }
+        }
+        ul.list #users hx-trigger="load" hx-get="/dashboard/orders?fragment=users"{
+
+        }
+    )
+}
+
+pub fn user_list(users: &[User]) -> Markup {
+    html!(
+        @for user in users {
+            li.item.detail hx-get=(format!("/dashboard/orders?fragment=confirm_order&user_id={}", user.id)) hx-target="#create" {
+                span { (user.name) }
+                span.right { (user.email) }
+            }
+        }
+
+    )
+}
+
+pub fn confirm_order(user: &User) -> Markup {
+    html!(
+        form hx-post="/dashboard/orders" hx-target="#create" {
+            p {
+                center { "Deseas crear una orden de pago para " strong { (user.name)  " (" (user.email) ")" } "?" }
+            }
+            input type="hidden" name="user_id" value=(user.id) {}
+            .actions {
+                button type="button" hx-get="/dashboard/orders?fragment=search" hx-target="#create" { "Volver" }
+                button type="submit" { "Confirmar" }
+            }
+        }
+    )
+}
+
 pub fn order_list_items(orders: &[Order]) -> Markup {
     html!(
         @for order in orders {
@@ -179,67 +256,5 @@ pub fn order_item_list(order: &Order) -> Markup {
                 }
             }
         }
-    )
-}
-
-pub fn create_order(users_limit: &u32) -> Markup {
-    modal(
-        "Crear Orden",
-        html!(
-            #create {
-               (user_search(users_limit))
-            }
-        ),
-    )
-}
-
-pub fn create_user() -> Markup {
-    html!(
-        form hx-post="/dashboard/orders/users" hx-target="#create" {
-            fieldset {
-                legend { "Nombre" }
-                input type="text" name="name" placeholder="Nombre" required {}
-            }
-            fieldset {
-                legend { "Correo" }
-                input type="email" name="email" placeholder="Correo" required {}
-            }
-            .actions {
-                button type="button" hx-get="/dashboard/orders?fragment=search" hx-target="#create" { "Volver" }
-                button type="submit" { "Crear" }
-            }
-        }
-    )
-}
-
-pub fn user_search(users_limit: &u32) -> Markup {
-    html!(
-        .toolbar {
-            fieldset {
-                input
-                    type="search"
-                    name="search"
-                    placeholder="Buscar usuario..."
-                    hx-get=(format!("/dashboard/orders?fragment=users&limit={users_limit}"))
-                    hx-trigger="input changed delay:500ms"
-                    hx-target="#users" {}
-            }
-            button hx-get="/dashboard/orders?fragment=create_user" hx-target="#create" { "Agregar" }
-        }
-        ul.list #users hx-trigger="load" hx-get="/dashboard/orders?fragment=users"{
-
-        }
-    )
-}
-
-pub fn user_list(users: &[User]) -> Markup {
-    html!(
-        @for user in users {
-            li.item.detail {
-                span { (user.name) }
-                span.right { (user.email) }
-            }
-        }
-
     )
 }

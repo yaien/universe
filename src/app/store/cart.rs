@@ -132,22 +132,18 @@ impl Carts {
         Ok(())
     }
 
-    pub async fn delete_item(&self, cart_item_id: i64) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            r#"
-                delete from cart_items where id = $1
-            "#,
-        )
-        .bind(cart_item_id)
-        .execute(&self.db)
-        .await?;
+    pub async fn delete_item(&self, cart_id: &Id, cart_item_id: &Id) -> Result<(), sqlx::Error> {
+        sqlx::query("delete from cart_items where cart_id = $1 and id = $2")
+            .bind(cart_id)
+            .bind(cart_item_id)
+            .execute(&self.db)
+            .await?;
 
         Ok(())
     }
 }
 
 pub struct NewCartItem<'a> {
-    pub organization_id: &'a Id,
     pub cart_id: &'a Id,
     pub product_id: &'a Id,
     pub presentation_id: &'a Id,

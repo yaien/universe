@@ -85,12 +85,16 @@ impl Orders {
         organization_id: &Id,
         user_id: &Id,
     ) -> AppResult<Id> {
-        sqlx::query(r#"INSERT INTO ORDERS (uuid, organization_id, user_id, status, provider) VALUES ($1, $2, $3, $4, $5)"#)
+        let meta: HashMap<String, String> = HashMap::new();
+
+        sqlx::query(r#"INSERT INTO ORDERS (uuid, organization_id, user_id, status, provider, amount, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7)"#)
             .bind(Uuid::now_v7().to_string())
             .bind(organization_id)
             .bind(user_id)
             .bind(OrderStatus::Draft)
             .bind(OrderProvider::Manual)
+            .bind(0.0)
+            .bind(Json(meta))
             .execute(&self.pool)
             .await.map(|r| r.last_insert_rowid()).map_err(AppError::from)
     }

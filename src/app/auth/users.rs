@@ -75,7 +75,23 @@ impl Users {
         .await
     }
 
-    pub async fn associate_user_with_organization(
+    pub async fn sync_and_associate_with_organization(
+        &self,
+        org_id: &Id,
+        name: &str,
+        email: &str,
+    ) -> Result<User, sqlx::Error> {
+        let user = match self.get_one_by_email(email).await.ok() {
+            Some(user) => user,
+            None => self.create(name, email).await?,
+        };
+
+        self.associate_with_organization(&user.id, org_id).await?;
+
+        Ok(user)
+    }
+
+    pub async fn associate_with_organization(
         &self,
         user_id: &Id,
         org_id: &Id,
