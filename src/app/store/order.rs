@@ -80,16 +80,12 @@ impl Orders {
         Self { pool }
     }
 
-    pub async fn create_in_draft_status(
-        &self,
-        organization_id: &Id,
-        user_id: &Id,
-    ) -> AppResult<Id> {
+    pub async fn create_in_draft_status(&self, org_id: &Id, user_id: &Id) -> AppResult<Id> {
         let meta: HashMap<String, String> = HashMap::new();
 
         sqlx::query(r#"INSERT INTO ORDERS (uuid, organization_id, user_id, status, provider, amount, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7)"#)
             .bind(Uuid::now_v7().to_string())
-            .bind(organization_id)
+            .bind(org_id)
             .bind(user_id)
             .bind(OrderStatus::Draft)
             .bind(OrderProvider::Manual)

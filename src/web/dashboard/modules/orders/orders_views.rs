@@ -1,7 +1,7 @@
 use maud::{Markup, html};
 
 use crate::app::auth::User;
-use crate::app::store::{Order, OrderStatus};
+use crate::app::store::{Order, OrderStatus, Product};
 use crate::web::dashboard::modules::base::modal;
 
 pub fn order_list(orders: &[Order]) -> Markup {
@@ -252,6 +252,32 @@ pub fn order_item_list(order: &Order) -> Markup {
                             strong { "Total" }
                             strong { (order.amount)}
                         }
+                    }
+                }
+            }
+        }
+        @if order.status == OrderStatus::Draft {
+            center {
+                button { "Agregar" }
+            }
+        }
+    )
+}
+
+pub fn product_list(products: &[Product]) -> Markup {
+    html!(
+        .products {
+            @for product in products {
+                article.detail {
+                    .header {
+                        @if let Some(content) = product.presentations.first().and_then(|p| p.contents.first()) {
+                            img src=(format!("/assets/dynamic/files/{}", content.file_id)){}
+                        } @else {
+                            .placeholder {}
+                        }
+                    }
+                    .body {
+                        h4 { (product.name) }
                     }
                 }
             }
