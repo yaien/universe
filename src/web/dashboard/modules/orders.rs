@@ -9,6 +9,8 @@ pub fn configure(cfg: &mut ServiceConfig) {
     cfg.service(order_list)
         .service(create_user_for_order)
         .service(create_draft_order)
+        .service(list_products)
+        .service(get_product)
         .service(order_details)
         .service(cancel_order)
         .service(approve_order);

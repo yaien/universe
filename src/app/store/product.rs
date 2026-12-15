@@ -102,6 +102,24 @@ impl Products {
         Ok(product)
     }
 
+    pub async fn get_one_published_by_id(
+        &self,
+        organization_id: &Id,
+        product_id: &Id,
+    ) -> Result<Product, AppError> {
+        let mut product = sqlx::query_as::<_, Product>(
+            "select * from products where organization_id = $1 and id = $2 and published = true and deleted_at is null",
+        )
+        .bind(organization_id)
+        .bind(product_id)
+        .fetch_one(&self.db)
+        .await?;
+
+        self.preload(&mut product).await?;
+
+        Ok(product)
+    }
+
     async fn preload(&self, product: &mut Product) -> Result<(), AppError> {
         product.presentations = sqlx::query_as::<_, Presentation>(
             "select * from presentations where product_id = $1 and deleted_at is null order by number",
@@ -147,10 +165,32 @@ impl Products {
         .fetch_all(&self.db)
         .await?;
 
+        self.preload_many(&mut products).await?;
+
+        Ok(products)
+    }
+
+    pub async fn get_published_by_organization_id(
+        &self,
+        organization_id: &Id,
+    ) -> Result<Vec<Product>, AppError> {
+        let mut products = sqlx::query_as::<_, Product>(
+            "select * from products where organization_id = $1 and deleted_at is null and published = true",
+        )
+        .bind(organization_id)
+        .fetch_all(&self.db)
+        .await?;
+
+        self.preload_many(&mut products).await?;
+
+        Ok(products)
+    }
+
+    async fn preload_many(&self, products: &mut Vec<Product>) -> Result<(), AppError> {
         let mut presentations = QueryBuilder::new(
             "select * from presentations where deleted_at is null and product_id in ",
         )
-        .push_tuples(&products, |mut b, p| {
+        .push_tuples(&mut *products, |mut b, p| {
             b.push_bind(p.id);
         })
         .push(" order by number")
@@ -192,7 +232,7 @@ impl Products {
             }
         }
 
-        Ok(products)
+        Ok(())
     }
 
     pub async fn update(

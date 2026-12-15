@@ -1,7 +1,7 @@
 use maud::{Markup, html};
 
 use crate::app::auth::User;
-use crate::app::store::{Order, OrderStatus, Product};
+use crate::app::store::{Order, OrderStatus, Presentation, Product};
 use crate::web::dashboard::modules::base::modal;
 
 pub fn order_list(orders: &[Order]) -> Markup {
@@ -163,7 +163,9 @@ pub fn order_details(order: Order) -> Markup {
                 article {
                     .body {
                         h3 { "Items" }
-                        (order_item_list(&order))
+                        #items {
+                            (order_item_list(&order))
+                        }
                     }
                 }
             }
@@ -258,7 +260,7 @@ pub fn order_item_list(order: &Order) -> Markup {
         }
         @if order.status == OrderStatus::Draft {
             center {
-                button { "Agregar" }
+                button hx-get="/dashboard/orders/products" hx-target="#items" { "Agregar" }
             }
         }
     )
@@ -267,20 +269,50 @@ pub fn order_item_list(order: &Order) -> Markup {
 pub fn product_list(products: &[Product]) -> Markup {
     html!(
         .products {
-            @for product in products {
-                article.detail {
-                    .header {
+            fieldset {
+                input type="search" placeholder="Buscar producto..." {}
+            }
+            .grid {
+                @for product in products {
+                    .product hx-get=(format!("/dashboard/orders/products/{}", product.id)) hx-target="#items" {
                         @if let Some(content) = product.presentations.first().and_then(|p| p.contents.first()) {
-                            img src=(format!("/assets/dynamic/files/{}", content.file_id)){}
+                            img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
                         } @else {
                             .placeholder {}
                         }
-                    }
-                    .body {
-                        h4 { (product.name) }
+
+                        div { (product.name) }
                     }
                 }
             }
+        }
+    )
+}
+
+pub fn product_info(product: &Product, selected_presentation: Option<&Presentation>) -> Markup {
+    html!(
+        .product {
+            @if let Some(content) = selected_presentation.and_then(|p| p.contents.first()) {
+                img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
+            } @else {
+                .placeholder {}
+            }
+
+            div { (product.name) }
+
+            form {
+                fieldset {
+                    legend { "Presentación"}
+                    select {
+                        @for presentation in &product.presentations {
+                            option value=(presentation.id) selected=[selected_presentation.filter(|p| p.id == presentation.id).map(|_| "selected")] {
+                                (presentation.name)
+                            }
+                        }
+                    }
+                }
+            }
+
         }
     )
 }

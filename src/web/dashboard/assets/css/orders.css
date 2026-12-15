@@ -71,5 +71,33 @@
 
     .items {
         flex-grow: 1;
+
+        .products {
+            margin-top: var(--space);
+
+            .grid {
+                display: grid;
+                gap: 1rem;
+                grid-template-columns: repeat(auto-fit,minmax(100px,1fr));
+            }
+
+            .product {
+                text-align: center;
+                cursor: pointer;
+
+                img {
+                    width: 100px;
+                    height: 100px;
+                    object-fit: cover;
+                    border-radius: var(--border-radius);
+
+                    &:hover {
+                        filter: opacity(0.8);
+                    }
+                }
+            }
+
+        }
+
     }
 }

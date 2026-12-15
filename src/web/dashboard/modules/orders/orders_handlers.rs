@@ -155,3 +155,40 @@ pub async fn cancel_order(
         .await?;
     Ok(views::order_info(&order))
 }
+
+#[get("/orders/products")]
+pub async fn list_products(app: Data<App>, org: ReqData<Organization>) -> WebResult<Markup> {
+    let products = app
+        .store
+        .products
+        .get_published_by_organization_id(&org.id)
+        .await?;
+    Ok(views::product_list(&products))
+}
+
+#[derive(Deserialize)]
+pub struct GetProductQuery {
+    presentation_id: Option<Id>,
+}
+
+#[get("/orders/products/{product_id}")]
+pub async fn get_product(
+    app: Data<App>,
+    org: ReqData<Organization>,
+    product_id: Path<Id>,
+    query: Query<GetProductQuery>,
+) -> WebResult<Markup> {
+    let product = app
+        .store
+        .products
+        .get_one_published_by_id(&org.id, &product_id)
+        .await?;
+
+    let selected_presentation = query
+        .presentation_id
+        .map(|id| product.presentations.iter().find(|p| p.id == id))
+        .flatten()
+        .or(product.presentations.first());
+
+    Ok(views::product_info(&product, selected_presentation))
+}
