@@ -291,23 +291,40 @@ pub fn product_list(products: &[Product]) -> Markup {
 
 pub fn product_info(product: &Product, selected_presentation: Option<&Presentation>) -> Markup {
     html!(
-        .product {
-            @if let Some(content) = selected_presentation.and_then(|p| p.contents.first()) {
-                img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
-            } @else {
-                .placeholder {}
-            }
+        .products {
+            .product {
+                @if let Some(content) = selected_presentation.and_then(|p| p.contents.first()) {
+                    img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
+                } @else {
+                    .placeholder {}
+                }
 
-            div { (product.name) }
+                div { (product.name) }
 
-            form {
-                fieldset {
-                    legend { "Presentación"}
-                    select {
-                        @for presentation in &product.presentations {
-                            option value=(presentation.id) selected=[selected_presentation.filter(|p| p.id == presentation.id).map(|_| "selected")] {
-                                (presentation.name)
+                @if let Some(selected_presentation) = selected_presentation {
+                    form {
+                        fieldset {
+                            legend { "Presentación"}
+                            select name="presentation_id" {
+                                @for presentation in &product.presentations {
+                                    @let selected = (selected_presentation.id == presentation.id).then_some("selected");
+                                    option value=(presentation.id) selected=[selected] {
+                                        (presentation.name)
+                                    }
+                                }
                             }
+                        }
+                        fieldset {
+                            legend { "Cantidad" }
+                            select name="quantity" {
+                                @for x in 1..selected_presentation.quantity {
+                                    option value=(x) { (x) }
+                                }
+                            }
+                        }
+                        fieldset {
+                            legend { "Valor" }
+                            input name="value" required value=(selected_presentation.price) {}
                         }
                     }
                 }
