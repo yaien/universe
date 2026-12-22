@@ -275,12 +275,7 @@ pub fn product_list(products: &[Product]) -> Markup {
             .grid {
                 @for product in products {
                     .product hx-get=(format!("/dashboard/orders/products/{}", product.id)) hx-target="#items" {
-                        @if let Some(content) = product.presentations.first().and_then(|p| p.contents.first()) {
-                            img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
-                        } @else {
-                            .placeholder {}
-                        }
-
+                        (product_image(&product.presentations.first()))
                         div { (product.name) }
                     }
                 }
@@ -289,15 +284,21 @@ pub fn product_list(products: &[Product]) -> Markup {
     )
 }
 
+pub fn product_image(presentation: &Option<&Presentation>) -> Markup {
+    html!(
+        @if let Some(content) = presentation.and_then(|p| p.contents.first()) {
+            img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
+        } @else {
+            .placeholder {}
+        }
+    )
+}
+
 pub fn product_info(product: &Product, selected_presentation: Option<&Presentation>) -> Markup {
     html!(
         .products {
             .product {
-                @if let Some(content) = selected_presentation.and_then(|p| p.contents.first()) {
-                    img src=(format!("/assets/dynamic/files/{}", content.file_id)) {}
-                } @else {
-                    .placeholder {}
-                }
+                (product_image(&selected_presentation))
 
                 div { (product.name) }
 
@@ -325,6 +326,9 @@ pub fn product_info(product: &Product, selected_presentation: Option<&Presentati
                         fieldset {
                             legend { "Valor" }
                             input name="value" required value=(selected_presentation.price) {}
+                        }
+                        .actions {
+                            button { "Agregar" }
                         }
                     }
                 }
