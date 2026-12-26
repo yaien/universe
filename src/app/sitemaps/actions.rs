@@ -191,7 +191,7 @@ impl Action {
             Ok(body) => body,
             Err(e) => html!({
                 hx-partial hx-target="#errors" hx-swap="append" {
-                    #error hx-live="await timeout(10s); this.remove();" { (format!("{e:#}"))}
+                    #error x-init="setTimeout(() => $el.remove(), 10000);" { (format!("{e:#}"))}
                 }
             })
             .into_string(),
