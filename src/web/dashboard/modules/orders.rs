@@ -13,5 +13,6 @@ pub fn configure(cfg: &mut ServiceConfig) {
         .service(get_product)
         .service(order_details)
         .service(cancel_order)
-        .service(approve_order);
+        .service(approve_order)
+        .service(add_item);
 }

@@ -12,4 +12,4 @@ run: build-assets
     cargo run
 
 watch:
-    watchexec -r --bell -e rs,ts,css -w src just run
+    watchexec -r --bell --stop-signal=SIGINT  -e rs,ts,css -w src just run

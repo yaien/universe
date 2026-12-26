@@ -23,7 +23,7 @@ mod tools;
 
 pub use args::*;
 pub use queries::*;
-pub use script::bundle as bundle_js;
+pub use script::{bundle as bundle_js, icons_script_tag};
 pub use style::bundle as bundle_css;
 pub use tools::*;
 
@@ -129,8 +129,8 @@ pub async fn render_page(options: RenderPageOptions) -> Result<Markup, AppError>
 
                 script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
-                script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js" {}
                 script src="/assets/landing/script.js" {}
+                (icons_script_tag())
 
             }
 
@@ -239,7 +239,7 @@ pub async fn render_page_inline(options: RenderPageInlineOptions) -> Result<Mark
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-head.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-alpine-compat.js" {}
-                script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js" {}
+                (icons_script_tag())
 
             }
 
@@ -431,7 +431,7 @@ pub async fn render_layout(options: RenderLayoutOptions) -> Result<Markup, AppEr
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-head.min.js" {}
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-alpine-compat.js" {}
-                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js" {}
+                 (icons_script_tag())
             }
             body hx-trigger="reload" hx-get="/dashboard/sitemaps/preview" {
                 div data-layout=(layout.name) {

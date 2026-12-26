@@ -35,7 +35,7 @@ pub fn vars(state: &ViewState) -> Markup {
     )
 }
 
-pub fn create_var(state: &ViewState) -> Markup {
+pub fn create_var() -> Markup {
     html! {
         form hx-post="/dashboard/sitemaps/vars" hx-target="#section" autocomplete="off"
             x-data=(json!({ "queries": Query::descriptors(), "query": null, "source": "" })) {
