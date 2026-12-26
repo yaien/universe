@@ -37,3 +37,9 @@ pub fn bundle(layouts: &Vec<Layout>, pages: &Vec<Page>) -> String {
 
     script
 }
+
+pub fn icons_script_tag() -> Markup {
+    html!(
+        script src="https://kit.fontawesome.com/952b0b64e9.js" crossorigin="anonymous" {}
+    )
+}
