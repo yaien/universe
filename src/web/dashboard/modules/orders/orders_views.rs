@@ -1,4 +1,5 @@
 use maud::{Markup, html};
+use serde_json::json;
 
 use crate::app::auth::User;
 use crate::app::store::{Order, OrderStatus, Presentation, Product};
@@ -34,7 +35,7 @@ pub fn order_list(orders: &[Order]) -> Markup {
                             }
                         }
                         tbody #results {
-                            (order_list_items(orders))
+                            (order_list_rows(orders))
                         }
                     }
                 }
@@ -120,7 +121,7 @@ pub fn confirm_order(user: &User) -> Markup {
     )
 }
 
-pub fn order_list_items(orders: &[Order]) -> Markup {
+pub fn order_list_rows(orders: &[Order]) -> Markup {
     html!(
         @for order in orders {
             tr {
@@ -138,7 +139,7 @@ pub fn order_list_items(orders: &[Order]) -> Markup {
 
 pub fn order_details(order: Order) -> Markup {
     html!(
-        .container data-scope="order" x-data="utils" {
+        .container #order data-scope="order" x-data="utils" {
             .info {
                 article #order_info {
                     (order_info(&order))
@@ -240,33 +241,30 @@ pub fn order_item_list(order: &Order) -> Markup {
                         }
                         li.item {
                             span { "Precio Individual" }
-                            span {(item.price_per_unit) }
+                            span x-text=(format!("currency({})", item.price_per_unit)) {}
                         }
                         li.item {
                             span { "Cantidad" }
-                            span {(item.quantity) }
+                            span  {(item.quantity) }
                         }
                         li.item {
                             span { "Precio Total" }
-                            span {(item.total_price) }
+                            span x-text=(format!("currency({})", item.total_price)) {}
                         }
-                        li.item {
-                            strong { "Total" }
-                            strong { (order.amount)}
-                        }
+
                     }
                 }
             }
         }
         @if order.status == OrderStatus::Draft {
             center {
-                button hx-get="/dashboard/orders/products" hx-target="#items" { "Agregar" }
+                button hx-get=(format!("/dashboard/orders/{}/products", order.id)) hx-target="#items" { "Agregar" }
             }
         }
     )
 }
 
-pub fn product_list(products: &[Product]) -> Markup {
+pub fn product_list(order: &Order, products: &[Product]) -> Markup {
     html!(
         .products {
             fieldset {
@@ -274,11 +272,14 @@ pub fn product_list(products: &[Product]) -> Markup {
             }
             .grid {
                 @for product in products {
-                    .product hx-get=(format!("/dashboard/orders/products/{}", product.id)) hx-target="#items" {
+                    .product hx-get=(format!("/dashboard/orders/{}/products/{}", order.id, product.id)) hx-target="#items" {
                         (product_image(&product.presentations.first()))
                         div { (product.name) }
                     }
                 }
+            }
+            .actions {
+                button hx-get=(format!("/dashboard/orders/{}?fragment=items", order.id)) hx-target="#items" { "Volver" }
             }
         }
     )
@@ -294,46 +295,61 @@ pub fn product_image(presentation: &Option<&Presentation>) -> Markup {
     )
 }
 
-pub fn product_info(product: &Product, selected_presentation: Option<&Presentation>) -> Markup {
+pub fn product_info(
+    order: &Order,
+    product: &Product,
+    selected_presentation: Option<&Presentation>,
+) -> Markup {
     html!(
-        .products {
-            .product {
-                (product_image(&selected_presentation))
+        .product {
+            (product_image(&selected_presentation))
+            div { (product.name) }
+        }
 
-                div { (product.name) }
+        @if let Some(selected_presentation) = selected_presentation {
+            form
+                x-data=(json!({ "unit_price": selected_presentation.price }))
+                hx-post=(format!("/dashboard/orders/{}/items", order.id))
+                hx-target="#order"
+                hx-swap="outerHTML" {
 
-                @if let Some(selected_presentation) = selected_presentation {
-                    form {
-                        fieldset {
-                            legend { "Presentación"}
-                            select name="presentation_id" {
-                                @for presentation in &product.presentations {
-                                    @let selected = (selected_presentation.id == presentation.id).then_some("selected");
-                                    option value=(presentation.id) selected=[selected] {
-                                        (presentation.name)
-                                    }
-                                }
+                fieldset {
+                    legend { "Presentación"}
+                    select
+                        name="presentation_id"
+                        hx-trigger="change changed"
+                        hx-target="#items"
+                        hx-get=(format!("/dashboard/orders/{}/products/{}", order.id, product.id)) {
+
+                        @for presentation in &product.presentations {
+                            @let selected = (selected_presentation.id == presentation.id).then_some("selected");
+                            option value=(presentation.id) selected=[selected] {
+                                (presentation.name)
                             }
-                        }
-                        fieldset {
-                            legend { "Cantidad" }
-                            select name="quantity" {
-                                @for x in 1..selected_presentation.quantity {
-                                    option value=(x) { (x) }
-                                }
-                            }
-                        }
-                        fieldset {
-                            legend { "Valor" }
-                            input name="value" required value=(selected_presentation.price) {}
-                        }
-                        .actions {
-                            button { "Agregar" }
                         }
                     }
                 }
-            }
+                fieldset {
+                    legend { "Cantidad" }
+                    select name="quantity" x-on:change="$refs.value.value = $event.target.value * unit_price" {
+                        @for x in 1..selected_presentation.quantity {
+                            option value=(x) { (x) }
+                        }
+                    }
+                }
+                fieldset {
+                    legend { "Valor" }
+                    input name="value" type="number" x-ref="value" min="0"  required value=(selected_presentation.price) {}
+                }
 
+                input type="hidden" name="product_id" value=(product.id) {}
+
+                .actions {
+                    button type="button" hx-get=(format!("/dashboard/orders/{}/products", order.id)) hx-target="#items" { "Volver" }
+                    button { "Agregar" }
+                }
+            }
         }
+
     )
 }

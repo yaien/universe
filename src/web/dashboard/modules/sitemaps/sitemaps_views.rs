@@ -222,7 +222,7 @@ impl Section {
             Section::CreateForm => create_form(),
             Section::EditForm => edit_form(&state.form),
             Section::Vars => vars(state),
-            Section::CreateVar => create_var(state),
+            Section::CreateVar => create_var(),
             Section::EditVar => edit_var(&state.var),
         }
     }

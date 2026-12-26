@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use super::orders_views as views;
 use crate::app::auth::{Organization, Role};
+use crate::app::store::NewOrderItem;
 use crate::app::{App, AppError};
 use crate::infra::Id;
 use crate::web::dashboard::modules::base::{Content, page};
@@ -104,6 +105,11 @@ pub async fn create_draft_order(
         .finish())
 }
 
+#[derive(Deserialize)]
+pub struct OrderDetailsQuery {
+    pub fragment: Option<String>,
+}
+
 #[get("/orders/{order_id}")]
 pub async fn order_details(
     app: Data<App>,
@@ -111,19 +117,26 @@ pub async fn order_details(
     role: ReqData<Role>,
     req: HttpRequest,
     order_id: Path<Id>,
+    query: Query<OrderDetailsQuery>,
 ) -> WebResult<Markup> {
     let order = app
         .store
         .orders
         .get_by_organization_id_and_id(&org.id, &order_id)
         .await?;
-    Ok(page(&Content {
-        title: "Detalles de Orden de Pago",
-        path: req.path(),
-        org: &org,
-        role: &role,
-        content: views::order_details(order),
-    }))
+
+    let content = match query.fragment.as_deref() {
+        Some("items") => views::order_item_list(&order),
+        _ => page(&Content {
+            title: "Detalles de Orden de Pago",
+            path: req.path(),
+            org: &org,
+            role: &role,
+            content: views::order_details(order),
+        }),
+    };
+
+    Ok(content)
 }
 
 #[post("/orders/{order_id}/approve")]
@@ -156,14 +169,25 @@ pub async fn cancel_order(
     Ok(views::order_info(&order))
 }
 
-#[get("/orders/products")]
-pub async fn list_products(app: Data<App>, org: ReqData<Organization>) -> WebResult<Markup> {
+#[get("/orders/{order_id}/products")]
+pub async fn list_products(
+    app: Data<App>,
+    org: ReqData<Organization>,
+    order_id: Path<Id>,
+) -> WebResult<Markup> {
     let products = app
         .store
         .products
         .get_published_by_organization_id(&org.id)
         .await?;
-    Ok(views::product_list(&products))
+
+    let order = app
+        .store
+        .orders
+        .get_by_organization_id_and_id(&org.id, &order_id)
+        .await?;
+
+    Ok(views::product_list(&order, &products))
 }
 
 #[derive(Deserialize)]
@@ -171,13 +195,21 @@ pub struct GetProductQuery {
     presentation_id: Option<Id>,
 }
 
-#[get("/orders/products/{product_id}")]
+#[get("/orders/{order_id}/products/{product_id}")]
 pub async fn get_product(
     app: Data<App>,
     org: ReqData<Organization>,
-    product_id: Path<Id>,
+    path: Path<(Id, Id)>,
     query: Query<GetProductQuery>,
 ) -> WebResult<Markup> {
+    let (order_id, product_id) = path.into_inner();
+
+    let order = app
+        .store
+        .orders
+        .get_by_organization_id_and_id(&org.id, &order_id)
+        .await?;
+
     let product = app
         .store
         .products
@@ -190,5 +222,41 @@ pub async fn get_product(
         .flatten()
         .or(product.presentations.first());
 
-    Ok(views::product_info(&product, selected_presentation))
+    Ok(views::product_info(&order, &product, selected_presentation))
+}
+
+#[derive(Deserialize)]
+pub struct AddItemForm {
+    product_id: Id,
+    presentation_id: Id,
+    quantity: u32,
+    value: u32,
+}
+
+#[post("/orders/{order_id}/items")]
+pub async fn add_item(
+    app: Data<App>,
+    org: ReqData<Organization>,
+    order_id: Path<Id>,
+    form: Form<AddItemForm>,
+) -> WebResult<Markup> {
+    app.store
+        .orders
+        .add_item_to_draft(NewOrderItem {
+            org_id: &org.id,
+            order_id: &order_id,
+            product_id: &form.product_id,
+            presentation_id: &form.presentation_id,
+            quantity: form.quantity,
+            value: form.value,
+        })
+        .await?;
+
+    let order = app
+        .store
+        .orders
+        .get_by_organization_id_and_id(&org.id, &order_id)
+        .await?;
+
+    Ok(views::order_details(order))
 }

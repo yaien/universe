@@ -1,5 +1,4 @@
-use crate::app::forms::{FormField, FormSubmissionAnswer};
-use crate::app::store::Cart;
+use crate::app::store::{Cart, Products};
 use crate::app::{AppError, AppResult};
 use crate::infra::{DbPool, Id};
 use chrono::{DateTime, Utc};
@@ -7,6 +6,7 @@ use serde::Serialize;
 use sqlx::prelude::{FromRow, Type};
 use sqlx::types::Json;
 use std::collections::HashMap;
+use std::sync::Arc;
 use strum_macros::Display;
 use uuid::Uuid;
 
@@ -73,11 +73,12 @@ pub struct OrderItem {
 
 pub struct Orders {
     pool: DbPool,
+    products: Arc<Products>,
 }
 
 impl Orders {
-    pub fn new(pool: DbPool) -> Self {
-        Self { pool }
+    pub fn new(pool: DbPool, products: Arc<Products>) -> Self {
+        Self { pool, products }
     }
 
     pub async fn create_in_draft_status(&self, org_id: &Id, user_id: &Id) -> AppResult<Id> {
@@ -308,6 +309,61 @@ impl Orders {
 
         Ok(orders)
     }
+
+    pub async fn add_item_to_draft(&self, new_item: NewOrderItem<'_>) -> AppResult<()> {
+        let order = self
+            .get_by_organization_id_and_id(new_item.org_id, new_item.order_id)
+            .await?;
+
+        if order.status != OrderStatus::Draft {
+            return Err("La orden de pago no está en estado de borrador")?;
+        }
+
+        let product = self
+            .products
+            .get_one_published_by_id(new_item.org_id, new_item.product_id)
+            .await?;
+
+        let Some(presentation) = product
+            .presentations
+            .iter()
+            .find(|p| p.id == *new_item.presentation_id)
+        else {
+            return Err("No se encontró la presentación")?;
+        };
+
+        if order
+            .items
+            .iter()
+            .any(|i| i.product_id == product.id && i.presentation_id == presentation.id)
+        {
+            return Err("El producto y la presentación ya está en la orden")?;
+        }
+
+        sqlx::query(r#"
+            INSERT INTO order_items (order_id, product_id, presentation_id, quantity, price_per_unit, total_price)
+            VALUES ($1, $2, $3, $4, $5, $6)
+        "#)
+        .bind(order.id)
+        .bind(product.id)
+        .bind(presentation.id)
+        .bind(new_item.quantity)
+        .bind(presentation.price)
+        .bind(new_item.value)
+        .execute(&self.pool)
+        .await?;
+
+        sqlx::query(r#"
+            UPDATE orders set amount = (SELECT SUM(total_price) FROM order_items WHERE order_id = $1), updated_at = $2
+            WHERE id = $1
+        "#)
+        .bind(order.id)
+        .bind(Utc::now())
+        .execute(&self.pool)
+        .await?;
+
+        Ok(())
+    }
 }
 
 pub struct NewCartOrder {
@@ -317,4 +373,13 @@ pub struct NewCartOrder {
     pub user_id: Id,
     pub provider: OrderProvider,
     pub metadata: HashMap<String, String>,
+}
+
+pub struct NewOrderItem<'a> {
+    pub org_id: &'a Id,
+    pub product_id: &'a Id,
+    pub presentation_id: &'a Id,
+    pub order_id: &'a Id,
+    pub quantity: u32,
+    pub value: u32,
 }

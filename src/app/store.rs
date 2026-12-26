@@ -16,7 +16,7 @@ mod presentation;
 mod product;
 
 pub struct Store {
-    pub products: Products,
+    pub products: Arc<Products>,
     pub presentations: Presentations,
     pub contents: Contents,
     pub carts: Carts,
@@ -25,11 +25,12 @@ pub struct Store {
 
 impl Store {
     pub fn new(db: DbPool, files: Arc<Storage>) -> Self {
+        let products = Arc::new(Products::new(db.clone()));
         Self {
-            products: Products::new(db.clone()),
+            products: products.clone(),
             presentations: Presentations::new(db.clone()),
             carts: Carts::new(db.clone()),
-            orders: Orders::new(db.clone()),
+            orders: Orders::new(db.clone(), products),
             contents: Contents::new(db, files),
         }
     }

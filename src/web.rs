@@ -6,7 +6,6 @@ mod public;
 
 use actix_multipart::form::tempfile::TempFileConfig;
 use actix_session::{SessionMiddleware, storage::CookieSessionStore};
-use actix_web::HttpResponse;
 use actix_web::middleware::Logger;
 use actix_web::{
     cookie::SameSite,
@@ -14,9 +13,7 @@ use actix_web::{
     web::{Data, ServiceConfig, scope},
 };
 
-use crate::app::App;
 use crate::infra::Monolith;
-use crate::web::external::caddy;
 
 pub fn configure(mono: Data<Monolith>) -> impl Fn(&mut ServiceConfig) {
     move |config| {
