@@ -3,7 +3,6 @@ use crate::infra::{DbPool, Id};
 
 use serde::{Deserialize, Serialize};
 use sqlx::prelude::{FromRow, Type};
-use sqlx::query;
 use strum_macros::{Display, EnumIter};
 
 #[derive(Type, Clone, Display, Deserialize, Serialize, EnumIter, PartialEq)]

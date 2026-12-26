@@ -8,7 +8,7 @@ pub async fn get_products(ctx: &QueryContext<'_>) -> AppResult<Value> {
         .app
         .store
         .products
-        .get_by_organization_id(&ctx.org.id)
+        .get_published_by_organization_id(&ctx.org.id)
         .await?;
     Ok(Value::from_serialize(products))
 }

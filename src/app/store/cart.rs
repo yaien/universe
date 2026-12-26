@@ -65,25 +65,31 @@ impl Carts {
             return Ok(None);
         };
 
+        self.preload(&mut cart).await?;
+
+        Ok(Some(cart))
+    }
+
+    async fn preload(&self, cart: &mut Cart) -> AppResult<()> {
         cart.items = sqlx::query_as::<_, CartItem>(
             r#"
-                select
-                    ci.id,
-                    ci.quantity,
-                    ci.product_id,
-                    prod.name as product_name,
-                    ci.presentation_id,
-                    pre.name as presentation_name,
-                    pre.price as presentation_price,
-                    pre.quantity as presentation_quantity,
-                    con.file_id as first_content_file_id
-                from cart_items ci
-                join products prod on ci.product_id = prod.id
-                join presentations pre on ci.presentation_id = pre.id
-                join contents con on con.presentation_id = ci.presentation_id
-                where cart_id = $1 and con.number = 0"#,
+            select
+                ci.id,
+                ci.quantity,
+                ci.product_id,
+                prod.name as product_name,
+                ci.presentation_id,
+                pre.name as presentation_name,
+                pre.price as presentation_price,
+                pre.quantity as presentation_quantity,
+                con.file_id as first_content_file_id
+            from cart_items ci
+            join products prod on ci.product_id = prod.id
+            join presentations pre on ci.presentation_id = pre.id
+            join contents con on con.presentation_id = ci.presentation_id
+            where cart_id = $1 and con.number = 0"#,
         )
-        .bind(cart_id)
+        .bind(&cart.id)
         .fetch_all(&self.db)
         .await?;
 
@@ -92,7 +98,7 @@ impl Carts {
             cart.total_price += item.total_price;
         }
 
-        Ok(Some(cart))
+        Ok(())
     }
 
     pub async fn add_item(&self, item: NewCartItem<'_>) -> AppResult<Id> {
@@ -126,22 +132,18 @@ impl Carts {
         Ok(())
     }
 
-    pub async fn delete_item(&self, cart_item_id: i64) -> Result<(), sqlx::Error> {
-        sqlx::query(
-            r#"
-                delete from cart_items where id = $1
-            "#,
-        )
-        .bind(cart_item_id)
-        .execute(&self.db)
-        .await?;
+    pub async fn delete_item(&self, cart_id: &Id, cart_item_id: &Id) -> Result<(), sqlx::Error> {
+        sqlx::query("delete from cart_items where cart_id = $1 and id = $2")
+            .bind(cart_id)
+            .bind(cart_item_id)
+            .execute(&self.db)
+            .await?;
 
         Ok(())
     }
 }
 
 pub struct NewCartItem<'a> {
-    pub organization_id: &'a Id,
     pub cart_id: &'a Id,
     pub product_id: &'a Id,
     pub presentation_id: &'a Id,

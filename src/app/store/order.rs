@@ -1,6 +1,6 @@
-use crate::app::AppResult;
 use crate::app::forms::{FormField, FormSubmissionAnswer};
 use crate::app::store::Cart;
+use crate::app::{AppError, AppResult};
 use crate::infra::{DbPool, Id};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
@@ -15,6 +15,7 @@ pub enum OrderStatus {
     Pending,
     Approved,
     Cancelled,
+    Draft,
 }
 
 #[derive(Type, Serialize)]
@@ -77,6 +78,21 @@ pub struct Orders {
 impl Orders {
     pub fn new(pool: DbPool) -> Self {
         Self { pool }
+    }
+
+    pub async fn create_in_draft_status(&self, org_id: &Id, user_id: &Id) -> AppResult<Id> {
+        let meta: HashMap<String, String> = HashMap::new();
+
+        sqlx::query(r#"INSERT INTO ORDERS (uuid, organization_id, user_id, status, provider, amount, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7)"#)
+            .bind(Uuid::now_v7().to_string())
+            .bind(org_id)
+            .bind(user_id)
+            .bind(OrderStatus::Draft)
+            .bind(OrderProvider::Manual)
+            .bind(0.0)
+            .bind(Json(meta))
+            .execute(&self.pool)
+            .await.map(|r| r.last_insert_rowid()).map_err(AppError::from)
     }
 
     pub async fn create_from_cart(&self, new_order: NewCartOrder) -> AppResult<Id> {

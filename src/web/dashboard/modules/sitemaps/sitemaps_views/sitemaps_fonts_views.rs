@@ -18,11 +18,13 @@ pub fn fonts(sitemap_fonts: &Option<Vec<SitemapFont>>) -> Markup {
                                     format!("font({{ family: {:?}, url: {:?} }})",
                                     sitemap_font.family, sitemap_font.files["regular"]
                                 ))
-                                ":style"="style"
-                            {
+                                ":style"="style" {
                                 (sitemap_font.family)
                             }
-                            span { (sitemap_font.tag) }
+                            .css {
+                                i.fa-brands.fa-css {}
+                                pre { (format!("var(--{}-font-family)", sitemap_font.tag)) }
+                            }
                         }
                     }
 

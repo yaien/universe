@@ -107,7 +107,7 @@ impl OAuth {
                     .await?;
 
             self.users
-                .associate_user_with_organization(&account.user_id, &info.organization_id)
+                .associate_with_organization(&account.user_id, &info.organization_id)
                 .await?;
 
             return self.users.get_one_by_id(&account.user_id).await;
@@ -133,7 +133,7 @@ impl OAuth {
         .await?;
 
         self.users
-            .associate_user_with_organization(&user.id, &info.organization_id)
+            .associate_with_organization(&user.id, &info.organization_id)
             .await?;
 
         return Ok(user);
