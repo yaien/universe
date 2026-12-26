@@ -53,7 +53,7 @@ pub fn color(color: &Color) -> Markup {
             small.hint {
                 .css {
                     i.fa-brands.fa-css {}
-                    pre x-text="`var(--${tag}--color)`" {}
+                    pre x-text="`var(--${tag}-color)`" {}
                 }
                 button.clear.danger
                     type="button"
