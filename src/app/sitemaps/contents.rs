@@ -130,7 +130,6 @@ pub async fn render_page(options: RenderPageOptions) -> Result<Markup, AppError>
                 script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
                 script src="/assets/landing/script.js" {}
-                (icons_script_tag())
 
             }
 
@@ -138,6 +137,7 @@ pub async fn render_page(options: RenderPageOptions) -> Result<Markup, AppError>
                 div data-layout=(layout.as_ref().map_or("", |l| l.name.as_str())) {
                     (PreEscaped(content))
                 }
+                (icons_script_tag())
             }
         }
     ))
@@ -186,7 +186,7 @@ pub async fn render_page_inline(options: RenderPageInlineOptions) -> Result<Mark
 
     let layout_vars = match &layout {
         Some(layout) => {
-            match get_layout_vars(&app, &org, &user, &session, &layout.id, false).await {
+            match get_layout_vars(&app, &org, &user, &session, &layout.id, true).await {
                 Ok(vars) => vars,
                 Err(e) => {
                     return Ok(PreEscaped(render_template_error(
@@ -239,7 +239,6 @@ pub async fn render_page_inline(options: RenderPageInlineOptions) -> Result<Mark
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-head.min.js" {}
                 script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-alpine-compat.js" {}
-                (icons_script_tag())
 
             }
 
@@ -247,6 +246,7 @@ pub async fn render_page_inline(options: RenderPageInlineOptions) -> Result<Mark
                 div data-layout=(layout.as_ref().map_or("", |l| l.name.as_str())) {
                     (PreEscaped(content))
                 }
+                (icons_script_tag())
             }
         }
     ))
@@ -431,12 +431,12 @@ pub async fn render_layout(options: RenderLayoutOptions) -> Result<Markup, AppEr
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js" {}
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-head.min.js" {}
                  script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-alpine-compat.js" {}
-                 (icons_script_tag())
             }
             body hx-trigger="reload" hx-get="/dashboard/sitemaps/preview" {
                 div data-layout=(layout.name) {
                     (PreEscaped(content))
                 }
+                (icons_script_tag())
             }
         }
     ))
