@@ -263,11 +263,17 @@ async fn get_view_state<'a>(
                 .ok();
         }
         Section::Files => {
-            view_state.files = app
+            view_state.files = match app
                 .storage
                 .get_by_organization_id(&org.id, Scope::PAGES)
                 .await
-                .ok();
+            {
+                Ok(files) => Some(files),
+                Err(err) => {
+                    log::error!("failed at loading files: {err}");
+                    None
+                }
+            };
         }
         Section::File => {
             if let Some(file_id) = session_state.file_id {
