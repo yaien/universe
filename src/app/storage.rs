@@ -16,6 +16,7 @@ use dimensions::*;
 use processor::*;
 use state::*;
 
+use crate::app::AppError;
 use crate::infra::{DbPool, Id, Queue};
 
 #[derive(FromRow)]
@@ -163,6 +164,10 @@ impl Storage {
 
         let mut name = name.to_string();
 
+        if name.parse::<f64>().is_ok() {
+            name = format!("n{name}");
+        }
+
         for idx in 0.. {
             let not_exists: bool = sqlx::query_scalar(
                 "select not exists(select 1 from files where organization_id = $1 and name = $2)",
@@ -257,7 +262,11 @@ impl Storage {
         organization_id: &Id,
         id: &Id,
         name: &str,
-    ) -> Result<(), sqlx::Error> {
+    ) -> Result<(), AppError> {
+        if name.parse::<f64>().is_ok() {
+            return Err("El nombre debe contener caracteres alfanuméricos")?;
+        }
+
         let result =
             sqlx::query("UPDATE files SET name = $1 WHERE organization_id = $2 AND id = $3")
                 .bind(name)
@@ -267,7 +276,7 @@ impl Storage {
                 .await?;
 
         if result.rows_affected() == 0 {
-            return Err(sqlx::Error::RowNotFound);
+            return Err(sqlx::Error::RowNotFound)?;
         }
 
         Ok(())
